@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parrot Agency | Work Tracker 12/2026</title>
+<style>
+:root{--green:#087a48;--deep:#075b39;--blue:#1769aa;--ink:#172b24;--muted:#6c7b74;--line:#dce8e1;--bg:#f4f8f5;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
+header{background:linear-gradient(120deg,#064f35,#0b8c58);color:#fff;padding:26px clamp(16px,4vw,48px)}
+header h1{margin:0 0 6px;font-size:clamp(22px,3vw,32px)}header p{margin:0;opacity:.88}
+.wrap{max-width:1500px;margin:auto;padding:22px clamp(12px,3vw,36px) 50px}
+.summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}.stat small{color:var(--muted)}.stat strong{display:block;font-size:25px;margin-top:3px}
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px 0 20px}
+button,.btn{border:0;border-radius:9px;padding:10px 14px;background:var(--green);color:#fff;font-weight:650;cursor:pointer}
+button.secondary{background:#e7f1eb;color:var(--deep)}input[type=search]{padding:11px 13px;border:1px solid var(--line);border-radius:9px;min-width:230px;flex:1}
+.company{background:#fff;border:1px solid var(--line);border-radius:16px;margin:18px 0;overflow:hidden;box-shadow:0 4px 18px #1232}
+.company-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 18px;background:#f0f7f2;border-bottom:1px solid var(--line)}
+.company-head h2{font-size:19px;margin:0;color:var(--deep)}.progress{font-size:13px;color:var(--muted);white-space:nowrap}
+.table-wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:900px}th,td{padding:11px 10px;border-bottom:1px solid #edf1ee;text-align:left;vertical-align:middle}th{font-size:12px;color:#587066;background:#fbfdfb;white-space:nowrap}
+td.title{min-width:230px;font-weight:650}td.date{width:120px;color:#52655c;white-space:nowrap}
+input[type=text],input[type=date],textarea{width:100%;border:1px solid #d8e4dc;border-radius:8px;padding:8px;font:inherit;font-size:13px;background:#fff}
+textarea{min-height:42px;resize:vertical}input[type=checkbox]{width:19px;height:19px;accent-color:var(--green);cursor:pointer}
+.check{text-align:center;width:100px}.preview{width:94px}.preview-box{width:74px;height:56px;border:1px dashed #b8c9be;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f7faf8;color:#83948a;font-size:11px;cursor:pointer}
+.preview-box img{width:100%;height:100%;object-fit:cover}.upload{font-size:11px;color:var(--blue);display:block;margin-top:4px;cursor:pointer}.upload input{display:none}
+.empty{color:#87958e;font-weight:400;font-size:12px}
+footer{color:#718078;text-align:center;font-size:12px;margin-top:28px}
+.toolbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0;margin:0 0 10px}
+button.save{background:var(--blue);font-size:15px;padding:10px 20px}
+.status{font-size:13px;font-weight:650;color:var(--green);white-space:nowrap}.status.dirty{color:#c0392b}
+#toast{position:fixed;right:20px;bottom:24px;background:#172b24;color:#fff;padding:12px 18px;border-radius:10px;opacity:0;transform:translateY(10px);transition:.25s;pointer-events:none;z-index:50}
+#toast.show{opacity:1;transform:none}
+.mini{padding:6px 10px;font-size:12px;background:#e7f1eb;color:var(--deep)}
+.mini.del{background:#fde8e6;color:#b0281c}
+.head-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+td.acts{white-space:nowrap;width:96px}td.acts .mini{margin-right:4px}
+dialog{border:0;border-radius:14px;padding:22px;width:min(440px,92vw);box-shadow:0 10px 40px #0004}dialog::backdrop{background:#0006}
+dialog h3{margin:0 0 4px;color:var(--deep)}dialog label{display:block;font-size:13px;font-weight:650;margin:12px 0 4px}
+.dlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+@media print{.mini,td.acts,th.acts{display:none!important}}
+@media(max-width:650px){.summary{grid-template-columns:repeat(2,1fr)}.company-head{align-items:flex-start;flex-direction:column}}
+@media print{body{background:white}#toast,.toolbar,button,.upload{display:none!important}.company{break-inside:avoid;box-shadow:none}.wrap{max-width:none;padding:0}.company-head{background:#eee}}
+</style>
+</head>
+<body>
+<header><h1>ໃບຕິດຕາມງານ | WORK TRACKER</h1><p>ແຜນຄອນເທັນປະຈຳເດືອນ 12/2026 • ແຍກຕາມບໍລິສັດ</p></header>
+<div class="wrap">
+<div class="summary">
+ <div class="stat"><small>ງານທັງໝົດ</small><strong id="total">0</strong></div>
+ <div class="stat"><small>ງານທີ່ເຮັດແລ້ວ</small><strong id="done">0</strong></div>
+ <div class="stat"><small>ບູ້ດໂພສແລ້ວ</small><strong id="boosted">0</strong></div>
+ <div class="stat"><small>ຄວາມຄືບໜ້າ</small><strong id="percent">0%</strong></div>
+</div>
+<div class="toolbar">
+ <input type="search" id="search" placeholder="ຄົ້ນຫາບໍລິສັດ / ຊື່ງານ...">
+ <button class="save" id="saveBtn" onclick="saveNow()" title="Ctrl+S">💾 ບັນທຶກ</button>
+ <span class="status" id="saveStatus"></span>
+ <button class="secondary" onclick="window.print()">ພິມ / Save PDF</button>
+ <button class="secondary" onclick="addCompany()">＋ ເພີ່ມບໍລິສັດ</button>
+ <button class="secondary" onclick="exportData()">Export ຂໍ້ມູນ</button>
+ <button class="secondary" onclick="document.getElementById('importFile').click()">Import ຂໍ້ມູນ</button>
+ <input type="file" id="importFile" accept=".json,application/json" hidden onchange="importData(this)">
+ <button onclick="clearAll()">ລ້າງສະຖານະ</button>
+</div>
+<div id="companies"></div>
+<footer>ກົດປຸ່ມ “ບັນທຶກ” (ຫຼື Ctrl+S) ເພື່ອເກັບຂໍ້ມູນໄວ້ໃນ Browser • ໃຊ້ Export ເພື່ອເກັບສຳຮອງເປັນໄຟລ໌</footer>
+<dialog id="dlg">
+ <h3 id="dlgTitle"></h3>
+ <label for="fTitle">ຊື່ງານ / ລາຍການ</label><input type="text" id="fTitle" onkeydown="if(event.key==='Enter')submitTask()">
+ <label for="fDate">ວັນທີ (ວວ/ດດ/ປປປປ)</label><input type="text" id="fDate" placeholder="ຕົວຢ່າງ 25/12/2026" onkeydown="if(event.key==='Enter')submitTask()">
+ <div class="dlg-btns"><button class="secondary" onclick="document.getElementById('dlg').close()">ຍົກເລີກ</button><button onclick="submitTask()">ຕົກລົງ</button></div>
+</dialog>
+<div id="toast"></div>
+</div>
+<script>
+let companies = [{"name": "Betagro Farm Solutions Laos", "id": "betagro", "tasks": [{"title": "ภาพตัวอย่าง 1 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 2 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 4 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 5 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 6 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 7 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 8 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 9 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 10 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 11 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 12 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 13 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "MOTION ตัวอย่าง 1 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "MOTION ตัวอย่าง 2 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}]}, {"name": "DAO COFFEE", "id": "dao", "tasks": [{"title": "🎄❤️ CHRISTMAS STORY ກັບ DAO COFFEE ☕🎁", "date": "14/12/2026", "kind": "Post"}, {"title": "❤️ ຊົມເຊີຍວັນຊາດລາວ 2 ທັນວາ ຢ່າງສຸດໃຈ! 🎉", "date": "02/12/2026", "kind": "Post"}, {"title": "🌿☕ ຈາກເມັດກາເຟຄຸນນະພາບ ສູ່ກາເຟຈອກພິເສດຂອງທ່ານ", "date": "09/12/2026", "kind": "Post"}, {"title": "☕✨ ຕ້ອນຮັບປີໃໝ່ ເລີ່ມຕົ້ນສິ່ງດີໆ ດ້ວຍ DAO Platinum", "date": "11/12/2026", "kind": "Post"}, {"title": "✨☕ ບາງຄວາມສຸກ… ກໍເລີ່ມຕົ້ນງ່າຍໆ ດ້ວຍກາເຟຈັກຈອກ", "date": "16/10/2026", "kind": "Post"}, {"title": "🍫🤎 ຢາກດື່ມແບບໃດ ກໍ່ໄດ້ຕາມໃຈ!", "date": "18/12/2026", "kind": "Post"}, {"title": "☀️☕ ທຸກເປົ້າໝາຍ ເລີ່ມຕົ້ນໄດ້ຈາກມື້ນີ້! 💙", "date": "19/12/2026", "kind": "Post"}, {"title": "☀️☕ ເຊົ້າທີ່ຮີບຮອ້ນ ກໍເລີ່ມຕົ້ນດີໆໄດ້ ດ້ວຍກາເຟຈອກນີ້ ❤️", "date": "21/12/2026", "kind": "Post"}, {"title": "☕🤎 ກາເຟຈອກພິເສດ ກັບທຸກຊ່ວງເວລາທີ່ມີຄວາມໝາຍ", "date": "23/12/2026", "kind": "Post"}, {"title": "🎄❤️ ຄຣິສມາດນີ້… ມີກາເຟຈອກທີ່ທ່ານມັກ ແລະ ມີຄົນພິເສດຢູ່ຂ້າງໆ ☕✨", "date": "25/12/2026", "kind": "Post"}, {"title": "🎉☕ ສະບາຍດີປີໃໝ່ 2027! ❤️✨", "date": "31/12/2026", "kind": "Post"}, {"title": "ບາງມື້ອາດຈະວຸ່ນວາຍ ແລະ ເຕັມໄປດ້ວຍວຽກງານ ☀️", "date": "26/12/2026", "kind": "Post"}, {"title": "🎉☕❤️ ສົ່ງທ້າຍປີເກົ່າ ຕ້ອນຮັບປີໃໝ່ ພ້ອມຄວາມສຸກຈາກ Dao Coffee!", "date": "31/12/2026", "kind": "Post"}, {"title": "💜☕ ສຳຜັດຄວາມລະມຸນ ກັບ Dao Coffee Café Latté", "date": "28/11/2026", "kind": "Post"}, {"title": "💙☕ ຈາກສວນກາເຟບໍລາເວນ ສູ່ກາເຟຈອກພິເສດຂອງທ່ານ", "date": "30/12/2028", "kind": "Post"}, {"title": "Clip1", "date": "22/12/2028", "kind": "Post"}, {"title": "Clip1", "date": "", "kind": "Post"}, {"title": "Clip2", "date": "24/12/2028", "kind": "Post"}, {"title": "Clip2", "date": "", "kind": "Post"}, {"title": "Clip3", "date": "26/12/2028", "kind": "Post"}, {"title": "Clip3", "date": "", "kind": "Post"}, {"title": "Clip4", "date": "29/12/2028", "kind": "Post"}, {"title": "Clip4", "date": "", "kind": "Post"}, {"title": "ຕາຕະລາງລົງຄອນເທັນປະຈຳເດືອນ 12/2026", "date": "", "kind": "Post"}, {"title": "ແຜນງົບປະມານບູ໊ດເພຈປະຈຳເດືອນ 10/2026", "date": "", "kind": "Post"}]}, {"name": "DMP", "id": "dmp", "tasks": [{"title": "ADS 1:", "date": "", "kind": "Post"}, {"title": "ADS 2:", "date": "", "kind": "Post"}, {"title": "ADS : Activies", "date": "", "kind": "Post"}, {"title": "ADS 3 :", "date": "", "kind": "Post"}, {"title": "ADS 4 :", "date": "", "kind": "Post"}, {"title": "ADS 6:", "date": "", "kind": "Post"}, {"title": "Ablum", "date": "", "kind": "Post"}, {"title": "MOTION", "date": "", "kind": "Post"}, {"title": "Clip 1", "date": "", "kind": "Post"}, {"title": "Clip 1", "date": "", "kind": "Post"}, {"title": "Clip 2", "date": "", "kind": "Post"}, {"title": "Clip 2", "date": "", "kind": "Post"}, {"title": "Clip 3", "date": "", "kind": "Post"}, {"title": "Clip 4", "date": "", "kind": "Post"}, {"title": "Clip 4", "date": "", "kind": "Post"}, {"title": "Clip 5", "date": "", "kind": "Post"}, {"title": "Clip 5", "date": "", "kind": "Post"}, {"title": "ຕາຕະລາງລົງຄອນເທັນປະຈຳເດືອນ 12/2026", "date": "", "kind": "Post"}, {"title": "ແຜນງົບປະມານບູ໊ດເພຈປະຈຳເດືອນ 12/2026", "date": "", "kind": "Post"}]}, {"name": "Farm Solutions Cambodia", "id": "fsc", "tasks": [{"title": "CAMBODIA • DECEMBER 2026 | แผนคอนเทนต์ประจำเดือน", "date": "", "kind": "Post"}, {"title": "ADS 1 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 2 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 3 | ข้อความบนภาพ | คับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 4 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 5 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 6 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 7 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 8 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "MOTION 1", "date": "25/11/2026", "kind": "Post"}, {"title": "MOTION 2 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "Clip1", "date": "", "kind": "Post"}, {"title": "Clip2", "date": "", "kind": "Post"}]}, {"name": "Dutch Mill UHT", "id": "dutch", "tasks": [{"title": "Activities", "date": "14/12/2026", "kind": "Post"}, {"title": "Ads01:", "date": "16/12/2026", "kind": "Post"}, {"title": "ADS", "date": "17/12/2026", "kind": "Post"}, {"title": "Live", "date": "18/12/2026", "kind": "Post"}, {"title": "Ads2:", "date": "18/12/2026", "kind": "Post"}, {"title": "Ads3:", "date": "21/12/2026", "kind": "Post"}, {"title": "ADS", "date": "21/12/2026", "kind": "Post"}, {"title": "Live", "date": "22/12/2026", "kind": "Post"}, {"title": "Clip ep1", "date": "24/12/2026", "kind": "Post"}, {"title": "ADS", "date": "24/12/2026", "kind": "Post"}, {"title": "Live", "date": "25/15/2026", "kind": "Post"}, {"title": "Ads4:", "date": "25/15/2026", "kind": "Post"}, {"title": "Clip ep2", "date": "28/12/2026", "kind": "Post"}, {"title": "Motion", "date": "28/12/2026", "kind": "Post"}, {"title": "ADS", "date": "28/12/2026", "kind": "Post"}, {"title": "Live", "date": "29/19/2026", "kind": "Post"}, {"title": "ADS", "date": "29/19/2026", "kind": "Post"}, {"title": "Tiktok", "date": "", "kind": "Post"}, {"title": "Tiktok", "date": "31/12/2026", "kind": "Post"}, {"title": "Live", "date": "29/11/2026", "kind": "Post"}, {"title": "วันลงคลีป", "date": "", "kind": "Post"}, {"title": "Clip ep1", "date": "24/11/2026", "kind": "Post"}, {"title": "Tiktok", "date": "25/11/2026", "kind": "Post"}, {"title": "Clip ep2", "date": "26/11/2026", "kind": "Post"}, {"title": "Tiktok", "date": "27/11/2026", "kind": "Post"}]}, {"name": "PARROT", "id": "parrot", "tasks": [{"title": "“ ຊົມເຊີຍນ້ຳໃຈວັນຊາດທີ​ 2​ ທັນວາ ໝັ້ນຍືນ", "date": "02/12/2026", "kind": "Post"}, {"title": "ໜ້າໜາວນີ້ ບໍ່ຕ້ອງຢ້ານຜິວແຫ້ງອີກຕໍ່ໄປ! 🌸❄️", "date": "09/12/2026", "kind": "Post"}, {"title": "🚿 ຖາມຈິງ! ລະຫວ່າງ...", "date": "11/12/2026", "kind": "Post"}, {"title": "ກິດຈະກຳ", "date": "14/12/2026", "kind": "Post"}, {"title": "ຄວາມສຸກງ່າຍໆໃນຕອນເຊົ້າ ຄືການໄດ້ອາບນ້ຳຟອງນຸ້ມໆ ແລະ ດູແລຜິວໃຫ້ສົດຊື່ນ 🧡🌸", "date": "16/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 6", "date": "18/12/2026", "kind": "Post"}, {"title": "ອາກາດປ່ຽນ ຜິວເລີ່ມແຫ້ງຂາດຄວາມຊຸ່ມຊື່ນຢູ່ບໍ່? 💧🌿", "date": "21/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 8", "date": "23/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 9", "date": "25/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 10", "date": "29/12/2026", "kind": "Post"}, {"title": "🛒 ສັ່ງຊື້ໄດ້ແລ້ວມື້ນີ້ ເພື່ອຜິວນຸ່ມຊຸ່ມຊື່ນທີ່ທ່ານຄູ່ຄວນ!", "date": "30/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 12", "date": "23/12/2026", "kind": "Post"}, {"title": "ເປັນວິດີໂອການສຳພາດ Ep2", "date": "25/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 14", "date": "30/12/2026", "kind": "Post"}, {"title": "ຕາຕະລາງໂພສ", "date": "", "kind": "Post"}]}];
+const STORE='agency_work_tracker_dec2026_v1';
+let state=JSON.parse(localStorage.getItem(STORE)||'{}');
+const DATA_KEY=STORE+'_data';
+try{const sv=JSON.parse(localStorage.getItem(DATA_KEY)||'null');if(Array.isArray(sv))companies=sv}catch(e){}
+function ensureUids(){companies.forEach(c=>c.tasks.forEach((t,i)=>{if(!t.uid)t.uid=c.id+'_'+i}))}
+ensureUids();
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function key(c,i){return c.tasks[i].uid}
+let dirty=false,lastSaved=null;
+function save(){dirty=true;setStatus();updateStats()}
+function setStatus(){const el=document.getElementById('saveStatus');if(!el)return;
+ if(dirty){el.textContent='● ຍັງບໍ່ໄດ້ບັນທຶກ';el.className='status dirty'}
+ else{el.textContent=lastSaved?'✓ ບັນທຶກແລ້ວ '+lastSaved.toLocaleTimeString('en-GB'):'✓ ຂໍ້ມູນເປັນປັດຈຸບັນ';el.className='status'}}
+function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
+function saveNow(){try{localStorage.setItem(STORE,JSON.stringify(state));localStorage.setItem(DATA_KEY,JSON.stringify(companies));dirty=false;lastSaved=new Date();setStatus();toast('✅ ບັນທຶກສຳເລັດແລ້ວ')}
+ catch(e){alert('ບັນທຶກບໍ່ສຳເລັດ: ພື້ນທີ່ເກັບຂໍ້ມູນເຕັມ (ອາດເປັນຍ້ອນຮູບໃຫຍ່ເກີນໄປ).\nກະລຸນາກົດ Export ເພື່ອເກັບສຳຮອງເປັນໄຟລ໌.')}}
+function importData(input){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();
+ r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.state||typeof d.state!=='object')throw 0;if(!confirm('ການ Import ຈະແທນທີ່ຂໍ້ມູນປັດຈຸບັນ. ດຳເນີນການຕໍ່ບໍ?'))return;state=d.state;if(Array.isArray(d.companies)){companies=d.companies;ensureUids()}save();render();toast('ນຳເຂົ້າແລ້ວ — ກົດ “ບັນທຶກ” ເພື່ອເກັບ')}catch(e){alert('ໄຟລ໌ບໍ່ຖືກຕ້ອງ')}input.value=''};r.readAsText(f)}
+window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='s'){e.preventDefault();saveNow()}});
+function updateStats(){
+ let total=0,done=0,boosted=0;
+ companies.forEach(c=>c.tasks.forEach((t,i)=>{total++;let s=state[key(c,i)]||{};if(s.done)done++;if(s.boost)boosted++}));
+ document.getElementById('total').textContent=total;document.getElementById('done').textContent=done;
+ document.getElementById('boosted').textContent=boosted;document.getElementById('percent').textContent=total?Math.round(done/total*100)+'%':'0%';
+ document.querySelectorAll('[data-progress]').forEach(el=>{let c=companies.find(x=>x.id===el.dataset.progress);let d=c.tasks.filter((t,i)=>(state[key(c,i)]||{}).done).length;el.textContent=`${d}/${c.tasks.length} ສຳເລັດ`})
+}
+function render(){
+ const root=document.getElementById('companies');
+ root.innerHTML=companies.map((c,ci)=>`<section class="company" data-company="${esc(c.name.toLowerCase())}">
+ <div class="company-head"><h2>${esc(c.name)}</h2><div class="head-r"><span class="progress" data-progress="${c.id}">0/${c.tasks.length} ສຳເລັດ</span><button class="mini" onclick="openTask(${ci},null)">＋ ເພີ່ມງານ</button><button class="mini" onclick="renameCompany(${ci})">✏️ ປ່ຽນຊື່</button><button class="mini del" onclick="delCompany(${ci})">🗑 ລົບບໍລິສັດ</button></div></div>
+ <div class="table-wrap"><table><thead><tr><th>ລ/ດ</th><th>ວັນທີ</th><th>ລາຍການງານ</th><th class="check">ເຮັດແລ້ວ</th><th class="check">ຫ້ອງທີ່ບູ້ດໂພສແລ້ວ</th><th>ພາບຕົວຢ່າງ</th><th>ໝາຍເຫດ</th><th class="acts">ຈັດການ</th></tr></thead><tbody>
+ ${c.tasks.map((t,i)=>{let k=key(c,i),s=state[k]||{};return `<tr data-row="${esc((c.name+' '+t.title).toLowerCase())}">
+ <td>${i+1}</td><td class="date">${esc(t.date||'—')}</td><td class="title">${esc(t.title)}</td>
+ <td class="check"><input aria-label="ງານສຳເລັດ" type="checkbox" ${s.done?'checked':''} onchange="setVal('${k}','done',this.checked)"></td>
+ <td class="check"><input aria-label="ບູ້ດໂພສແລ້ວ" type="checkbox" ${s.boost?'checked':''} onchange="setVal('${k}','boost',this.checked)"></td>
+ <td class="preview"><label class="preview-box" title="ເພີ່ມພາບຕົວຢ່າງ">${s.image?`<img src="${s.image}">`:'+ ຮູບ'}</label><label class="upload">ເລືອກຮູບ<input type="file" accept="image/*" onchange="uploadImage('${k}',this)"></label></td>
+ <td><textarea placeholder="ຂຽນໝາຍເຫດ..." oninput="setVal('${k}','note',this.value)">${esc(s.note||'')}</textarea></td>
+ <td class="acts"><button class="mini" title="ແກ້ໄຂ" onclick="openTask(${ci},${i})">✏️ ແກ້ໄຂ</button><button class="mini del" title="ລົບ" onclick="delTask(${ci},${i})">🗑 ລົບ</button></td>
+ </tr>`}).join('')}
+ </tbody></table></div></section>`).join('');
+ updateStats();
+ document.getElementById('search').dispatchEvent(new Event('input'));
+}
+function openTask(ci,ti){editCtx={ci,ti};const t=ti==null?{title:'',date:''}:companies[ci].tasks[ti];
+ document.getElementById('dlgTitle').textContent=ti==null?'ເພີ່ມງານໃໝ່ — '+companies[ci].name:'ແກ້ໄຂງານ — '+companies[ci].name;
+ document.getElementById('fTitle').value=t.title;document.getElementById('fDate').value=t.date||'';
+ document.getElementById('dlg').showModal();document.getElementById('fTitle').focus()}
+let editCtx=null;
+function submitTask(){const title=document.getElementById('fTitle').value.trim(),date=document.getElementById('fDate').value.trim();
+ if(!title){alert('ກະລຸນາໃສ່ຊື່ງານ');return}
+ const c=companies[editCtx.ci];
+ if(editCtx.ti==null)c.tasks.push({title,date,kind:'Post',uid:newId('n')});else Object.assign(c.tasks[editCtx.ti],{title,date});
+ document.getElementById('dlg').close();save();render()}
+function delTask(ci,ti){const c=companies[ci],t=c.tasks[ti];if(!confirm('ລົບງານນີ້ບໍ?\n'+t.title))return;delete state[t.uid];c.tasks.splice(ti,1);save();render()}
+function renameCompany(ci){const n=prompt('ຊື່ບໍລິສັດ',companies[ci].name);if(n&&n.trim()){companies[ci].name=n.trim();save();render()}}
+function delCompany(ci){const c=companies[ci];if(!confirm('ລົບບໍລິສັດ "'+c.name+'" ແລະງານທັງໝົດ ('+c.tasks.length+' ລາຍການ) ບໍ?'))return;c.tasks.forEach(t=>delete state[t.uid]);companies.splice(ci,1);save();render()}
+function addCompany(){const n=prompt('ຊື່ບໍລິສັດໃໝ່');if(!n||!n.trim())return;companies.push({name:n.trim(),id:newId('c'),tasks:[]});save();render()}
+function setVal(k,f,v){state[k]=state[k]||{};state[k][f]=v;save()}
+function uploadImage(k,input){let file=input.files&&input.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{state[k]=state[k]||{};state[k].image=reader.result;save();render()};reader.readAsDataURL(file)}
+function clearAll(){if(confirm('ຕ້ອງການລ້າງສະຖານະ, ໝາຍເຫດ ແລະຮູບທັງໝົດບໍ? (ຕ້ອງກົດ ບັນທຶກ ອີກຄັ້ງ)')){state={};save();render()}}
+function exportData(){let blob=new Blob([JSON.stringify({companies,state},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='work-tracker-12-2026.json';a.click();URL.revokeObjectURL(a.href)}
+document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();document.querySelectorAll('.company').forEach(sec=>{let any=false;sec.querySelectorAll('tbody tr').forEach(tr=>{let show=tr.dataset.row.includes(q);tr.style.display=show?'':'none';if(show)any=true});sec.style.display=(any||sec.dataset.company.includes(q))?'':'none'})});
+render();setStatus();
+</script>
+</body></html>
