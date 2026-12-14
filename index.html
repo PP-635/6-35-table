@@ -96,7 +96,7 @@ dialog h3{margin:0 0 4px;color:var(--deep)}dialog label{display:block;font-size:
  <button onclick="clearAll()">ລ້າງສະຖານະ</button>
 </div>
 <div id="companies"></div>
-<footer>ຂໍ້ມູນແຕ່ລະເດືອນຈະຖືກແຍກເກັບໃນ Browser • ກົດ Export ເພື່ອດາວໂຫຼດສຳຮອງແຕ່ລະເດືອນ</footer>
+<footer>☁️ ຂໍ້ມູນເກັບໃນ Cloud ຮ່ວມກັນທຸກຄົນ • ກົດ Export ເພື່ອດາວໂຫຼດສຳຮອງແຕ່ລະເດືອນ</footer>
 <dialog id="dlg">
  <h3 id="dlgTitle"></h3>
  <label for="fTitle">ຊື່ງານ / ລາຍການ</label><input type="text" id="fTitle" onkeydown="if(event.key==='Enter')submitTask()">
@@ -105,7 +105,41 @@ dialog h3{margin:0 0 4px;color:var(--deep)}dialog label{display:block;font-size:
 </dialog>
 <div id="toast"></div>
 </div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script>
+// Firebase shared workspace: project ad-9a666
+// Replace the API key placeholder with the apiKey from Firebase Project settings > Your apps.
+const firebaseConfig = {
+  apiKey: "AIzaSyA7c5DL02H6S3G31vKz627oJI2_utzJTtA",
+  authDomain: "ad-9a666.firebaseapp.com",
+  projectId: "ad-9a666",
+  messagingSenderId: "521803385026",
+  appId: "1:521803385026:web:3072c97e254d43d544135b"
+};
+firebase.initializeApp(firebaseConfig);
+const fbAuth = firebase.auth();
+const fbDb = firebase.firestore();
+
+// Cloudinary image hosting (unsigned upload; never put an API secret in this file).
+const CLOUDINARY_CLOUD_NAME = "ptpnft2d";
+const CLOUDINARY_UPLOAD_PRESET = "parrot_tracker";
+async function uploadToCloudinary(file) {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+  const response = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`, {method:'POST', body:form});
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error?.message || 'Cloudinary upload failed');
+  return result.secure_url;
+}
+let cloudReady = false;
+let cloudDoc = null;
+let cloudUnsubscribe = null;
+let cloudWriteTimer = null;
+let applyingCloudData = false;
+
 let companies = [{"name": "Betagro Farm Solutions Laos", "id": "betagro", "tasks": [{"title": "ภาพตัวอย่าง 1 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 2 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 4 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 5 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 6 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 7 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 8 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 9 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 10 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 11 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 12 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "ภาพตัวอย่าง 13 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "MOTION ตัวอย่าง 1 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}, {"title": "MOTION ตัวอย่าง 2 | ข้อความบนภาพ | แคปชั่น", "date": "", "kind": "Post"}]}, {"name": "DAO COFFEE", "id": "dao", "tasks": [{"title": "🎄❤️ CHRISTMAS STORY ກັບ DAO COFFEE ☕🎁", "date": "14/12/2026", "kind": "Post"}, {"title": "❤️ ຊົມເຊີຍວັນຊາດລາວ 2 ທັນວາ ຢ່າງສຸດໃຈ! 🎉", "date": "02/12/2026", "kind": "Post"}, {"title": "🌿☕ ຈາກເມັດກາເຟຄຸນນະພາບ ສູ່ກາເຟຈອກພິເສດຂອງທ່ານ", "date": "09/12/2026", "kind": "Post"}, {"title": "☕✨ ຕ້ອນຮັບປີໃໝ່ ເລີ່ມຕົ້ນສິ່ງດີໆ ດ້ວຍ DAO Platinum", "date": "11/12/2026", "kind": "Post"}, {"title": "✨☕ ບາງຄວາມສຸກ… ກໍເລີ່ມຕົ້ນງ່າຍໆ ດ້ວຍກາເຟຈັກຈອກ", "date": "16/10/2026", "kind": "Post"}, {"title": "🍫🤎 ຢາກດື່ມແບບໃດ ກໍ່ໄດ້ຕາມໃຈ!", "date": "18/12/2026", "kind": "Post"}, {"title": "☀️☕ ທຸກເປົ້າໝາຍ ເລີ່ມຕົ້ນໄດ້ຈາກມື້ນີ້! 💙", "date": "19/12/2026", "kind": "Post"}, {"title": "☀️☕ ເຊົ້າທີ່ຮີບຮອ້ນ ກໍເລີ່ມຕົ້ນດີໆໄດ້ ດ້ວຍກາເຟຈອກນີ້ ❤️", "date": "21/12/2026", "kind": "Post"}, {"title": "☕🤎 ກາເຟຈອກພິເສດ ກັບທຸກຊ່ວງເວລາທີ່ມີຄວາມໝາຍ", "date": "23/12/2026", "kind": "Post"}, {"title": "🎄❤️ ຄຣິສມາດນີ້… ມີກາເຟຈອກທີ່ທ່ານມັກ ແລະ ມີຄົນພິເສດຢູ່ຂ້າງໆ ☕✨", "date": "25/12/2026", "kind": "Post"}, {"title": "🎉☕ ສະບາຍດີປີໃໝ່ 2027! ❤️✨", "date": "31/12/2026", "kind": "Post"}, {"title": "ບາງມື້ອາດຈະວຸ່ນວາຍ ແລະ ເຕັມໄປດ້ວຍວຽກງານ ☀️", "date": "26/12/2026", "kind": "Post"}, {"title": "🎉☕❤️ ສົ່ງທ້າຍປີເກົ່າ ຕ້ອນຮັບປີໃໝ່ ພ້ອມຄວາມສຸກຈາກ Dao Coffee!", "date": "31/12/2026", "kind": "Post"}, {"title": "💜☕ ສຳຜັດຄວາມລະມຸນ ກັບ Dao Coffee Café Latté", "date": "28/11/2026", "kind": "Post"}, {"title": "💙☕ ຈາກສວນກາເຟບໍລາເວນ ສູ່ກາເຟຈອກພິເສດຂອງທ່ານ", "date": "30/12/2028", "kind": "Post"}, {"title": "Clip1", "date": "22/12/2028", "kind": "Post"}, {"title": "Clip1", "date": "", "kind": "Post"}, {"title": "Clip2", "date": "24/12/2028", "kind": "Post"}, {"title": "Clip2", "date": "", "kind": "Post"}, {"title": "Clip3", "date": "26/12/2028", "kind": "Post"}, {"title": "Clip3", "date": "", "kind": "Post"}, {"title": "Clip4", "date": "29/12/2028", "kind": "Post"}, {"title": "Clip4", "date": "", "kind": "Post"}, {"title": "ຕາຕະລາງລົງຄອນເທັນປະຈຳເດືອນ 12/2026", "date": "", "kind": "Post"}, {"title": "ແຜນງົບປະມານບູ໊ດເພຈປະຈຳເດືອນ 10/2026", "date": "", "kind": "Post"}]}, {"name": "DMP", "id": "dmp", "tasks": [{"title": "ADS 1:", "date": "", "kind": "Post"}, {"title": "ADS 2:", "date": "", "kind": "Post"}, {"title": "ADS : Activies", "date": "", "kind": "Post"}, {"title": "ADS 3 :", "date": "", "kind": "Post"}, {"title": "ADS 4 :", "date": "", "kind": "Post"}, {"title": "ADS 6:", "date": "", "kind": "Post"}, {"title": "Ablum", "date": "", "kind": "Post"}, {"title": "MOTION", "date": "", "kind": "Post"}, {"title": "Clip 1", "date": "", "kind": "Post"}, {"title": "Clip 1", "date": "", "kind": "Post"}, {"title": "Clip 2", "date": "", "kind": "Post"}, {"title": "Clip 2", "date": "", "kind": "Post"}, {"title": "Clip 3", "date": "", "kind": "Post"}, {"title": "Clip 4", "date": "", "kind": "Post"}, {"title": "Clip 4", "date": "", "kind": "Post"}, {"title": "Clip 5", "date": "", "kind": "Post"}, {"title": "Clip 5", "date": "", "kind": "Post"}, {"title": "ຕາຕະລາງລົງຄອນເທັນປະຈຳເດືອນ 12/2026", "date": "", "kind": "Post"}, {"title": "ແຜນງົບປະມານບູ໊ດເພຈປະຈຳເດືອນ 12/2026", "date": "", "kind": "Post"}]}, {"name": "Farm Solutions Cambodia", "id": "fsc", "tasks": [{"title": "CAMBODIA • DECEMBER 2026 | แผนคอนเทนต์ประจำเดือน", "date": "", "kind": "Post"}, {"title": "ADS 1 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 2 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 3 | ข้อความบนภาพ | คับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 4 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 5 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 6 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 7 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "ADS 8 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "MOTION 1", "date": "25/11/2026", "kind": "Post"}, {"title": "MOTION 2 | ข้อความบนภาพ | แคับชั้น", "date": "", "kind": "Post"}, {"title": "Clip1", "date": "", "kind": "Post"}, {"title": "Clip2", "date": "", "kind": "Post"}]}, {"name": "Dutch Mill UHT", "id": "dutch", "tasks": [{"title": "Activities", "date": "14/12/2026", "kind": "Post"}, {"title": "Ads01:", "date": "16/12/2026", "kind": "Post"}, {"title": "ADS", "date": "17/12/2026", "kind": "Post"}, {"title": "Live", "date": "18/12/2026", "kind": "Post"}, {"title": "Ads2:", "date": "18/12/2026", "kind": "Post"}, {"title": "Ads3:", "date": "21/12/2026", "kind": "Post"}, {"title": "ADS", "date": "21/12/2026", "kind": "Post"}, {"title": "Live", "date": "22/12/2026", "kind": "Post"}, {"title": "Clip ep1", "date": "24/12/2026", "kind": "Post"}, {"title": "ADS", "date": "24/12/2026", "kind": "Post"}, {"title": "Live", "date": "25/15/2026", "kind": "Post"}, {"title": "Ads4:", "date": "25/15/2026", "kind": "Post"}, {"title": "Clip ep2", "date": "28/12/2026", "kind": "Post"}, {"title": "Motion", "date": "28/12/2026", "kind": "Post"}, {"title": "ADS", "date": "28/12/2026", "kind": "Post"}, {"title": "Live", "date": "29/19/2026", "kind": "Post"}, {"title": "ADS", "date": "29/19/2026", "kind": "Post"}, {"title": "Tiktok", "date": "", "kind": "Post"}, {"title": "Tiktok", "date": "31/12/2026", "kind": "Post"}, {"title": "Live", "date": "29/11/2026", "kind": "Post"}, {"title": "วันลงคลีป", "date": "", "kind": "Post"}, {"title": "Clip ep1", "date": "24/11/2026", "kind": "Post"}, {"title": "Tiktok", "date": "25/11/2026", "kind": "Post"}, {"title": "Clip ep2", "date": "26/11/2026", "kind": "Post"}, {"title": "Tiktok", "date": "27/11/2026", "kind": "Post"}]}, {"name": "PARROT", "id": "parrot", "tasks": [{"title": "“ ຊົມເຊີຍນ້ຳໃຈວັນຊາດທີ​ 2​ ທັນວາ ໝັ້ນຍືນ", "date": "02/12/2026", "kind": "Post"}, {"title": "ໜ້າໜາວນີ້ ບໍ່ຕ້ອງຢ້ານຜິວແຫ້ງອີກຕໍ່ໄປ! 🌸❄️", "date": "09/12/2026", "kind": "Post"}, {"title": "🚿 ຖາມຈິງ! ລະຫວ່າງ...", "date": "11/12/2026", "kind": "Post"}, {"title": "ກິດຈະກຳ", "date": "14/12/2026", "kind": "Post"}, {"title": "ຄວາມສຸກງ່າຍໆໃນຕອນເຊົ້າ ຄືການໄດ້ອາບນ້ຳຟອງນຸ້ມໆ ແລະ ດູແລຜິວໃຫ້ສົດຊື່ນ 🧡🌸", "date": "16/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 6", "date": "18/12/2026", "kind": "Post"}, {"title": "ອາກາດປ່ຽນ ຜິວເລີ່ມແຫ້ງຂາດຄວາມຊຸ່ມຊື່ນຢູ່ບໍ່? 💧🌿", "date": "21/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 8", "date": "23/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 9", "date": "25/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 10", "date": "29/12/2026", "kind": "Post"}, {"title": "🛒 ສັ່ງຊື້ໄດ້ແລ້ວມື້ນີ້ ເພື່ອຜິວນຸ່ມຊຸ່ມຊື່ນທີ່ທ່ານຄູ່ຄວນ!", "date": "30/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 12", "date": "23/12/2026", "kind": "Post"}, {"title": "ເປັນວິດີໂອການສຳພາດ Ep2", "date": "25/12/2026", "kind": "Post"}, {"title": "ລາຍການທີ 14", "date": "30/12/2026", "kind": "Post"}, {"title": "ຕາຕະລາງໂພສ", "date": "", "kind": "Post"}]}];
 const STORE='agency_work_tracker_dec2026_v1';
 const LEGACY_DATA_KEY=STORE+'_data';
@@ -135,13 +169,62 @@ const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function key(c,i){return c.tasks[i].uid}
 let dirty=false,lastSaved=null;
-function save(){dirty=true;setStatus();updateStats()}
+function save(){
+ if(applyingCloudData)return;
+ dirty=true;setStatus();updateStats();
+ // Auto-sync edits shortly after typing; the Save button remains available for immediate sync.
+ clearTimeout(cloudWriteTimer);
+ if(cloudReady)cloudWriteTimer=setTimeout(()=>saveNow(),900);
+}
 function setStatus(){const el=document.getElementById('saveStatus');if(!el)return;
- if(dirty){el.textContent='● ຍັງບໍ່ໄດ້ບັນທຶກ';el.className='status dirty'}
- else{el.textContent=lastSaved?'✓ ບັນທຶກແລ້ວ '+lastSaved.toLocaleTimeString('en-GB'):'✓ ຂໍ້ມູນເປັນປັດຈຸບັນ';el.className='status'}}
+ if(dirty){el.textContent='● ກຳລັງລໍຖ້າບັນທຶກ';el.className='status dirty'}
+ else{el.textContent=lastSaved?'✓ ຊິງຄ໌ແລ້ວ '+lastSaved.toLocaleTimeString('en-GB'):'✓ ຂໍ້ມູນພ້ອມໃຊ້ງານ';el.className='status'}}
 function toast(m){const t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2200)}
-function saveNow(){try{persistMonth();if(activeMonth==='2026-12'){localStorage.setItem(STORE,JSON.stringify(state));localStorage.setItem(LEGACY_DATA_KEY,JSON.stringify(companies))}dirty=false;lastSaved=new Date();setStatus();toast('✅ ບັນທຶກເດືອນ '+activeMonth+' ສຳເລັດ')}
- catch(e){alert('ບັນທຶກບໍ່ສຳເລັດ: ພື້ນທີ່ເກັບຂໍ້ມູນເຕັມ (ອາດເປັນຍ້ອນຮູບໃຫຍ່ເກີນໄປ).\nກະລຸນາກົດ Export ເພື່ອເກັບສຳຮອງເປັນໄຟລ໌.')}}
+async function moveLegacyImagesToCloudinary(){
+ // Migrate any old browser-local data URLs to Cloudinary before saving the shared Firestore record.
+ for(const [taskId,record] of Object.entries(state||{})){
+  if(record&&typeof record.image==='string'&&record.image.startsWith('data:')){
+   const blob=await (await fetch(record.image)).blob();
+   const file=new File([blob], `migrated-${taskId}.jpg`, {type:blob.type||'image/jpeg'});
+   record.image=await uploadToCloudinary(file);
+   delete record.imagePath;
+  }
+ }
+}
+async function saveNow(){
+ clearTimeout(cloudWriteTimer);
+ try{
+  if(!cloudReady||!cloudDoc){persistMonth();dirty=false;lastSaved=new Date();setStatus();toast('ບັນທຶກໄວ້ໃນ Browser ຊົ່ວຄາວ — ກຳລັງເຊື່ອມ Cloud');return;}
+  await moveLegacyImagesToCloudinary();
+  const payload={companies,state,updatedAt:firebase.firestore.FieldValue.serverTimestamp()};
+  await cloudDoc.set(payload);
+  persistMonth();
+  if(activeMonth==='2026-12'){localStorage.setItem(STORE,JSON.stringify(state));localStorage.setItem(LEGACY_DATA_KEY,JSON.stringify(companies))}
+  dirty=false;lastSaved=new Date();setStatus();toast('☁️ ຊິງຄ໌ຂໍ້ມູນເດືອນ '+activeMonth+' ສຳເລັດ');
+ }catch(e){console.error('Cloud save failed',e);setStatus();alert('ຊິງຄ໌ບໍ່ສຳເລັດ: '+(e.message||e)+'\nກະລຸນາກວດ Firebase Rules ແລະການເຊື່ອມຕໍ່. ຂໍ້ມູນໃນໜ້ານີ້ຍັງຢູ່.');}
+}
+function watchCloudMonth(month){
+ if(cloudUnsubscribe){cloudUnsubscribe();cloudUnsubscribe=null;}
+ cloudDoc=fbDb.collection('trackerMonths').doc(month);
+ cloudUnsubscribe=cloudDoc.onSnapshot(async snap=>{
+  if(snap.exists){
+   if(dirty)return; // Never replace unsaved local edits with a remote snapshot.
+   const data=snap.data()||{};
+   if(Array.isArray(data.companies)&&data.state&&typeof data.state==='object'){
+    applyingCloudData=true;companies=data.companies;state=data.state;ensureUids();
+    persistMonth();render();applyingCloudData=false;lastSaved=new Date();setStatus();
+   }
+  }else if(!dirty){
+   // First visit: seed the shared month from this browser's existing local data or the built-in template.
+   dirty=true;await saveNow();
+  }
+ },err=>{console.error('Cloud listener failed',err);const el=document.getElementById('saveStatus');if(el){el.textContent='⚠ Cloud ຂັດຂ້ອງ';el.className='status dirty';}});
+}
+async function initCloud(){
+ const el=document.getElementById('saveStatus');if(el){el.textContent='ກຳລັງເຊື່ອມ Cloud...';el.className='status'}
+ try{await fbAuth.signInAnonymously();cloudReady=true;watchCloudMonth(activeMonth);}
+ catch(e){console.error('Firebase initialization failed',e);if(el){el.textContent='⚠ ເຊື່ອມ Cloud ບໍ່ສຳເລັດ';el.className='status dirty'}alert('ເຊື່ອມ Firebase ບໍ່ສຳເລັດ: '+(e.message||e)+'\nກວດວ່າເປີດ Anonymous sign-in ແລະຕັ້ງ Firestore/Storage Rules ແລ້ວ.');}
+}
 function importData(input){const f=input.files&&input.files[0];if(!f)return;const r=new FileReader();
  r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.state||typeof d.state!=='object')throw 0;if(!confirm('ການ Import ຈະແທນທີ່ຂໍ້ມູນປັດຈຸບັນ. ດຳເນີນການຕໍ່ບໍ?'))return;state=d.state;if(Array.isArray(d.companies)){companies=d.companies;ensureUids()}save();render();toast('ນຳເຂົ້າແລ້ວ — ກົດ “ບັນທຶກ” ເພື່ອເກັບ')}catch(e){alert('ໄຟລ໌ບໍ່ຖືກຕ້ອງ')}input.value=''};r.readAsText(f)}
 window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue=''}});
@@ -218,20 +301,40 @@ function renameCompany(ci){const n=prompt('ຊື່ບໍລິສັດ',compa
 function delCompany(ci){if(!requireDeletePassword())return;const c=companies[ci];if(!confirm('ລົບບໍລິສັດ "'+c.name+'" ແລະງານທັງໝົດ ('+c.tasks.length+' ລາຍການ) ບໍ?'))return;c.tasks.forEach(t=>delete state[t.uid]);companies.splice(ci,1);save();render()}
 function addCompany(){const n=prompt('ຊື່ບໍລິສັດໃໝ່');if(!n||!n.trim())return;companies.push({name:n.trim(),id:newId('c'),tasks:[]});save();render()}
 function setVal(k,f,v){state[k]=state[k]||{};state[k][f]=v;save()}
-function uploadImage(k,input){let file=input.files&&input.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{state[k]=state[k]||{};state[k].image=reader.result;save();render()};reader.readAsDataURL(file)}
-function clearImage(k){if(!state[k]||!state[k].image)return;if(!requireDeletePassword())return;if(!confirm('ຕ້ອງການລົບພາບຕົວຢ່າງນີ້ບໍ?'))return;delete state[k].image;save();render();toast('ລົບຮູບສຳເລັດແລ້ວ')}
+async function uploadImage(k,input){
+ const file=input.files&&input.files[0];if(!file)return;
+ if(!cloudReady){alert('ກະລຸນາລໍຖ້າໃຫ້ Cloud ເຊື່ອມຕໍ່ກ່ອນອັບໂຫຼດຮູບ');input.value='';return;}
+ if(!file.type.startsWith('image/')){alert('ກະລຸນາເລືອກໄຟລ໌ຮູບພາບ');input.value='';return;}
+ try{
+  const url=await uploadToCloudinary(file);
+  state[k]=state[k]||{};state[k].image=url;delete state[k].imagePath;save();render();toast('ອັບໂຫຼດຮູບຂຶ້ນ Cloudinary ແລ້ວ');
+ }catch(e){console.error(e);alert('ອັບໂຫຼດຮູບບໍ່ສຳເລັດ: '+(e.message||e));}finally{input.value='';}
+}
+async function clearImage(k){
+ if(!state[k]||!state[k].image)return;if(!requireDeletePassword())return;
+ if(!confirm('ຕ້ອງການລົບພາບຕົວຢ່າງນີ້ບໍ?'))return;
+ // Unsigned browser uploads cannot securely delete Cloudinary assets; remove the image from the tracker only.
+ delete state[k].image;delete state[k].imagePath;save();render();toast('ລົບຮູບອອກຈາກ Tracker ແລ້ວ (ໄຟລ໌ໃນ Cloudinary ຍັງຢູ່)');
+}
 function clearAll(){if(!requireDeletePassword())return;if(confirm('ຕ້ອງການລ້າງສະຖານະ, ໝາຍເຫດ ແລະຮູບທັງໝົດບໍ? (ຕ້ອງກົດ ບັນທຶກ ອີກຄັ້ງ)')){state={};save();render()}}
 function exportData(){let blob=new Blob([JSON.stringify({month:activeMonth,companies,state},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='work-tracker-'+activeMonth+'.json';a.click();URL.revokeObjectURL(a.href)}
-function switchMonth(month){if(!month)return;if(dirty&&!confirm('ເດືອນນີ້ມີຂໍ້ມູນຍັງບໍ່ທັນບັນທຶກ. ປ່ຽນເດືອນໂດຍບໍ່ບັນທຶກບໍ?')){document.getElementById('monthPicker').value=activeMonth;return}if(dirty)saveNow();loadMonth(month);dirty=false;lastSaved=null;render();setStatus();toast('ເປີດຂໍ້ມູນເດືອນ '+month+' ແລ້ວ')}
+async function switchMonth(month){
+ if(!month)return;
+ if(dirty){await saveNow();}
+ loadMonth(month);dirty=false;lastSaved=null;render();setStatus();
+ if(cloudReady)watchCloudMonth(month);
+ toast('ເປີດຂໍ້ມູນເດືອນ '+month+' ແລ້ວ');
+}
 function createNextMonth(){
  const entered=prompt('ກະລຸນາໃສ່ລະຫັດພິເສດ ເພື່ອສ້າງເດືອນໃໝ່');
  if(entered===null)return;
  if(entered!==DELETE_PASSWORD){alert('❌ ລະຫັດຜ່ານບໍ່ຖືກຕ້ອງ');return;}
  const input=document.createElement('input');input.type='month';input.value=activeMonth;input.style.position='fixed';input.style.opacity='0';input.style.pointerEvents='none';document.body.appendChild(input);
- input.onchange=()=>{
+ input.onchange=async()=>{
   const m=input.value;if(!m)return;
-  if(localStorage.getItem(monthStoreKey(m))){alert('ເດືອນນີ້ມີຂໍ້ມູນແລ້ວ ກະລຸນາເລືອກເດືອນອື່ນ');input.remove();return;}
-  if(dirty)saveNow();
+  const existing=cloudReady?await fbDb.collection('trackerMonths').doc(m).get():null;
+  if((existing&&existing.exists)||localStorage.getItem(monthStoreKey(m))){alert('ເດືອນນີ້ມີຂໍ້ມູນແລ້ວ ກະລຸນາເລືອກເດືອນອື່ນ');input.remove();return;}
+  if(dirty)await saveNow();
   // Copy the complete company/task template from the current month, assigning fresh task IDs.
   const copiedState={};
   const copiedCompanies=companies.map(c=>({
@@ -247,11 +350,11 @@ function createNextMonth(){
   }));
   companies=copiedCompanies;state=copiedState;activeMonth=m;persistMonth();
   document.getElementById('monthPicker').value=m;document.title='Parrot Agency | Work Tracker '+m.slice(5)+'/'+m.slice(0,4);
-  dirty=false;lastSaved=new Date();render();setStatus();toast('ສ້າງເດືອນ '+m+' ພ້ອມລາຍການແລະລາຍລະອຽດເດີມແລ້ວ');
+  dirty=true;render();if(cloudReady)watchCloudMonth(m);await saveNow();setStatus();toast('ສ້າງເດືອນ '+m+' ພ້ອມລາຍການແລະລາຍລະອຽດເດີມແລ້ວ');
  };
  input.click();setTimeout(()=>input.remove(),60000);
 }
 document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();document.querySelectorAll('.company').forEach(sec=>{let any=false;sec.querySelectorAll('tbody tr').forEach(tr=>{let show=tr.dataset.row.includes(q);tr.style.display=show?'':'none';if(show)any=true});sec.style.display=(any||sec.dataset.company.includes(q))?'':'none'})});
-loadMonth(activeMonth);render();setStatus();
+loadMonth(activeMonth);render();setStatus();initCloud();
 </script>
 </body></html>
