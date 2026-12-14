@@ -46,6 +46,7 @@ button.save{background:var(--blue);font-size:15px;padding:10px 20px}
 .mini.del{background:#fde8e6;color:#b0281c}
 .head-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 td.acts{white-space:nowrap;width:96px}td.acts .mini{margin-right:4px}
+.calendar-btn{background:#e8f0fe;color:#1967d2;border:1px solid #c6dafc;padding:7px 9px;font-size:12px;white-space:nowrap}.calendar-btn:hover{background:#d8e6fc}
 dialog{border:0;border-radius:14px;padding:22px;width:min(440px,92vw);box-shadow:0 10px 40px #0004}dialog::backdrop{background:#0006}
 dialog h3{margin:0 0 4px;color:var(--deep)}dialog label{display:block;font-size:13px;font-weight:650;margin:12px 0 4px}
 .dlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
@@ -157,7 +158,7 @@ function render(){
  const root=document.getElementById('companies');
  root.innerHTML=companies.map((c,ci)=>`<section class="company" data-company="${esc(c.name.toLowerCase())}" style="--company-watermark:url('${companyLogos[c.id]||""}')">
  <div class="company-head"><div class="company-brand">${companyLogos[c.id]?`<img class="company-logo" src="${companyLogos[c.id]}" alt="">`:``}<h2>${esc(c.name)}</h2></div><div class="head-r"><span class="progress" data-progress="${c.id}">0/${c.tasks.length} ສຳເລັດ</span><button class="mini" onclick="openTask(${ci},null)">＋ ເພີ່ມງານ</button><button class="mini" onclick="renameCompany(${ci})">✏️ ປ່ຽນຊື່</button><button class="mini del" onclick="delCompany(${ci})">🗑 ລົບບໍລິສັດ</button></div></div>
- <div class="table-wrap"><table><thead><tr><th>ລ/ດ</th><th>ວັນທີ</th><th>ລາຍການງານ</th><th>ວັນທີສົ່ງງານກຣາຟິກ</th><th class="check">ເຮັດແລ້ວ</th><th class="check">ໂພສແລ້ວ</th><th>ພາບຕົວຢ່າງ</th><th class="check">ບູ້ດໂພສແລ້ວ</th><th>ໝາຍເຫດ</th><th class="acts">ຈັດການ</th></tr></thead><tbody>
+ <div class="table-wrap"><table><thead><tr><th>ລ/ດ</th><th>ວັນທີ</th><th>ລາຍການງານ</th><th>ວັນທີສົ່ງງານກຣາຟິກ</th><th class="check">ເຮັດແລ້ວ</th><th class="check">ໂພສແລ້ວ</th><th>ພາບຕົວຢ່າງ</th><th class="check">ບູ້ດໂພສແລ້ວ</th><th>ໝາຍເຫດ</th><th>Google Calendar</th><th class="acts">ຈັດການ</th></tr></thead><tbody>
  ${c.tasks.map((t,i)=>{let k=key(c,i),s=state[k]||{};return `<tr data-row="${esc((c.name+' '+t.title).toLowerCase())}">
  <td>${i+1}</td><td class="date">${esc(t.date||'—')}</td><td class="title">${esc(t.title)}</td>
  <td style="min-width:165px"><input aria-label="ວັນທີສົ່ງງານກຣາຟິກ" type="date" value="${esc(s.graphicDueDate||'')}" onchange="setVal('${k}','graphicDueDate',this.value)"></td>
@@ -166,11 +167,34 @@ function render(){
  <td class="preview"><label class="preview-box" title="ເພີ່ມພາບຕົວຢ່າງ">${s.image?`<img src="${s.image}">`:'+ ຮູບ'}</label><label class="upload">ເລືອກຮູບ<input type="file" accept="image/*" onchange="uploadImage('${k}',this)"></label></td>
  <td class="check"><input aria-label="ບູ້ດໂພສແລ້ວ" type="checkbox" ${s.boost?'checked':''} onchange="setVal('${k}','boost',this.checked)"></td>
  <td><textarea placeholder="ຂຽນໝາຍເຫດ..." oninput="setVal('${k}','note',this.value)">${esc(s.note||'')}</textarea></td>
+ <td><button class="calendar-btn" onclick="addToGoogleCalendar(${ci},${i})">📅 เพิ่มปฏิทิน</button></td>
  <td class="acts"><button class="mini" title="ແກ້ໄຂ" onclick="openTask(${ci},${i})">✏️ ແກ້ໄຂ</button><button class="mini del" title="ລົບ" onclick="delTask(${ci},${i})">🗑 ລົບ</button></td>
  </tr>`}).join('')}
  </tbody></table></div></section>`).join('');
  updateStats();
  document.getElementById('search').dispatchEvent(new Event('input'));
+}
+
+function calendarDate(value){
+ if(!value)return '';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value.replaceAll('-','');
+ const m=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+ if(!m)return '';
+ const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
+ const d=new Date(year,month-1,day);
+ if(d.getFullYear()!==year||d.getMonth()!==month-1||d.getDate()!==day)return '';
+ return String(year)+String(month).padStart(2,'0')+String(day).padStart(2,'0');
+}
+function addToGoogleCalendar(ci,ti){
+ const c=companies[ci],t=c.tasks[ti],s=state[key(c,ti)]||{};
+ const date=calendarDate(s.graphicDueDate)||calendarDate(t.date);
+ if(!date){alert('ກະລຸນາກຳນົດວັນທີສົ່ງງານກຣາຟິກ ຫຼື ວັນທີຂອງງານກ່ອນ');return;}
+ const next=new Date(Number(date.slice(0,4)),Number(date.slice(4,6))-1,Number(date.slice(6,8))+1);
+ const end=next.getFullYear()+String(next.getMonth()+1).padStart(2,'0')+String(next.getDate()).padStart(2,'0');
+ const title='['+c.name+'] '+t.title;
+ const details=['ບໍລິສັດ: '+c.name,'ລາຍການງານ: '+t.title,s.note?'ໝາຍເຫດ: '+s.note:'','Work Tracker — '+activeMonth].filter(Boolean).join('\n');
+ const url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+date+'/'+end+'&details='+encodeURIComponent(details);
+ window.open(url,'_blank','noopener');
 }
 function openTask(ci,ti){editCtx={ci,ti};const t=ti==null?{title:'',date:''}:companies[ci].tasks[ti];
  document.getElementById('dlgTitle').textContent=ti==null?'ເພີ່ມງານໃໝ່ — '+companies[ci].name:'ແກ້ໄຂງານ — '+companies[ci].name;
