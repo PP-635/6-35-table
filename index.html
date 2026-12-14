@@ -34,7 +34,7 @@ td.title{min-width:230px;font-weight:650}td.date{width:120px;color:#52655c;white
 input[type=text],input[type=date],textarea{width:100%;border:1px solid #d8e4dc;border-radius:8px;padding:8px;font:inherit;font-size:13px;background:#fff}
 textarea{min-height:42px;resize:vertical}input[type=checkbox]{width:19px;height:19px;accent-color:var(--green);cursor:pointer}
 .check{text-align:center;width:100px}.preview{width:150px;min-width:150px}.preview-box{width:126px;height:92px;border:1px dashed #b8c9be;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f7faf8;color:#83948a;font-size:11px;cursor:pointer}
-.preview-box img{width:100%;height:100%;object-fit:cover}.upload{font-size:11px;color:var(--blue);display:block;margin-top:4px;cursor:pointer}.upload input{display:none}.image-delete{display:block;margin-top:5px}
+.preview-box img{width:100%;height:100%;object-fit:cover}.upload{font-size:11px;color:var(--blue);display:block;margin-top:4px;cursor:pointer}.upload input{display:none}
 .empty{color:#87958e;font-weight:400;font-size:12px}
 footer{color:#718078;text-align:center;font-size:12px;margin-top:28px}
 .toolbar{position:sticky;top:0;z-index:20;background:var(--bg);padding:10px 0;margin:0 0 10px}
@@ -46,6 +46,7 @@ button.save{background:var(--blue);font-size:15px;padding:10px 20px}
 .mini.del{background:#fde8e6;color:#b0281c}
 .head-r{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 td.acts{white-space:nowrap;width:96px}td.acts .mini{margin-right:4px}
+.calendar-btn{background:#e8f0fe;color:#1967d2;border:1px solid #c6dafc;padding:7px 9px;font-size:12px;white-space:nowrap}.calendar-btn:hover{background:#d8e6fc}
 dialog{border:0;border-radius:14px;padding:22px;width:min(440px,92vw);box-shadow:0 10px 40px #0004}dialog::backdrop{background:#0006}
 dialog h3{margin:0 0 4px;color:var(--deep)}dialog label{display:block;font-size:13px;font-weight:650;margin:12px 0 4px}
 .dlg-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
@@ -157,20 +158,43 @@ function render(){
  const root=document.getElementById('companies');
  root.innerHTML=companies.map((c,ci)=>`<section class="company" data-company="${esc(c.name.toLowerCase())}" style="--company-watermark:url('${companyLogos[c.id]||""}')">
  <div class="company-head"><div class="company-brand">${companyLogos[c.id]?`<img class="company-logo" src="${companyLogos[c.id]}" alt="">`:``}<h2>${esc(c.name)}</h2></div><div class="head-r"><span class="progress" data-progress="${c.id}">0/${c.tasks.length} ສຳເລັດ</span><button class="mini" onclick="openTask(${ci},null)">＋ ເພີ່ມງານ</button><button class="mini" onclick="renameCompany(${ci})">✏️ ປ່ຽນຊື່</button><button class="mini del" onclick="delCompany(${ci})">🗑 ລົບບໍລິສັດ</button></div></div>
- <div class="table-wrap"><table><thead><tr><th>ລ/ດ</th><th>ວັນທີ</th><th>ລາຍການງານ</th><th>ວັນທີສົ່ງງານກຣາຟິກ</th><th class="check">ເຮັດແລ້ວ</th><th class="check">ໂພສແລ້ວ</th><th>ພາບຕົວຢ່າງ</th><th class="check">ບູ້ດໂພສແລ້ວ</th><th>ໝາຍເຫດ</th><th class="acts">ຈັດການ</th></tr></thead><tbody>
+ <div class="table-wrap"><table><thead><tr><th>ລ/ດ</th><th>ວັນທີ</th><th>ລາຍການງານ</th><th>ວັນທີສົ່ງງານກຣາຟິກ</th><th class="check">ເຮັດແລ້ວ</th><th class="check">ໂພສແລ້ວ</th><th>ພາບຕົວຢ່າງ</th><th class="check">ບູ້ດໂພສແລ້ວ</th><th>ໝາຍເຫດ</th><th>Google Calendar</th><th class="acts">ຈັດການ</th></tr></thead><tbody>
  ${c.tasks.map((t,i)=>{let k=key(c,i),s=state[k]||{};return `<tr data-row="${esc((c.name+' '+t.title).toLowerCase())}">
  <td>${i+1}</td><td class="date">${esc(t.date||'—')}</td><td class="title">${esc(t.title)}</td>
  <td style="min-width:165px"><input aria-label="ວັນທີສົ່ງງານກຣາຟິກ" type="date" value="${esc(s.graphicDueDate||'')}" onchange="setVal('${k}','graphicDueDate',this.value)"></td>
  <td class="check"><input aria-label="ງານສຳເລັດ" type="checkbox" ${s.done?'checked':''} onchange="setVal('${k}','done',this.checked)"></td>
  <td class="check"><input aria-label="ໂພສແລ້ວ" title="ໝາຍຕິກເມື່ອໂພສແລ້ວ" type="checkbox" ${s.sent?'checked':''} onchange="setVal('${k}','sent',this.checked)"></td>
- <td class="preview"><label class="preview-box" title="ເພີ່ມພາບຕົວຢ່າງ">${s.image?`<img src="${s.image}">`:'+ ຮູບ'}</label><label class="upload">ເລືອກຮູບ<input type="file" accept="image/*" onchange="uploadImage('${k}',this)"></label>${s.image?`<button type="button" class="mini del image-delete" onclick="clearImage('${k}')" title="ລົບຮູບ">🗑 ລົບຮູບ</button>`:''}</td>
+ <td class="preview"><div class="preview-box" title="ພາບຕົວຢ່າງ">${s.image?`<img src="${s.image}" alt="ພາບຕົວຢ່າງ">`:'+ ຮູບ'}</div><label class="upload">ເລືອກຮູບ<input type="file" accept="image/*" onchange="uploadImage('${k}',this)"></label>${s.image?`<button type="button" class="mini del" style="margin-top:5px" onclick="clearImage('${k}')">🗑 ລົບຮູບ</button>`:''}</td>
  <td class="check"><input aria-label="ບູ້ດໂພສແລ້ວ" type="checkbox" ${s.boost?'checked':''} onchange="setVal('${k}','boost',this.checked)"></td>
  <td><textarea placeholder="ຂຽນໝາຍເຫດ..." oninput="setVal('${k}','note',this.value)">${esc(s.note||'')}</textarea></td>
+ <td><button class="calendar-btn" onclick="addToGoogleCalendar(${ci},${i})">📅 เพิ่มปฏิทิน</button></td>
  <td class="acts"><button class="mini" title="ແກ້ໄຂ" onclick="openTask(${ci},${i})">✏️ ແກ້ໄຂ</button><button class="mini del" title="ລົບ" onclick="delTask(${ci},${i})">🗑 ລົບ</button></td>
  </tr>`}).join('')}
  </tbody></table></div></section>`).join('');
  updateStats();
  document.getElementById('search').dispatchEvent(new Event('input'));
+}
+
+function calendarDate(value){
+ if(!value)return '';
+ if(/^\d{4}-\d{2}-\d{2}$/.test(value))return value.replaceAll('-','');
+ const m=value.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+ if(!m)return '';
+ const day=Number(m[1]),month=Number(m[2]),year=Number(m[3]);
+ const d=new Date(year,month-1,day);
+ if(d.getFullYear()!==year||d.getMonth()!==month-1||d.getDate()!==day)return '';
+ return String(year)+String(month).padStart(2,'0')+String(day).padStart(2,'0');
+}
+function addToGoogleCalendar(ci,ti){
+ const c=companies[ci],t=c.tasks[ti],s=state[key(c,ti)]||{};
+ const date=calendarDate(s.graphicDueDate)||calendarDate(t.date);
+ if(!date){alert('ກະລຸນາກຳນົດວັນທີສົ່ງງານກຣາຟິກ ຫຼື ວັນທີຂອງງານກ່ອນ');return;}
+ const next=new Date(Number(date.slice(0,4)),Number(date.slice(4,6))-1,Number(date.slice(6,8))+1);
+ const end=next.getFullYear()+String(next.getMonth()+1).padStart(2,'0')+String(next.getDate()).padStart(2,'0');
+ const title='['+c.name+'] '+t.title;
+ const details=['ບໍລິສັດ: '+c.name,'ລາຍການງານ: '+t.title,s.note?'ໝາຍເຫດ: '+s.note:'','Work Tracker — '+activeMonth].filter(Boolean).join('\n');
+ const url='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(title)+'&dates='+date+'/'+end+'&details='+encodeURIComponent(details);
+ window.open(url,'_blank','noopener');
 }
 function openTask(ci,ti){editCtx={ci,ti};const t=ti==null?{title:'',date:''}:companies[ci].tasks[ti];
  document.getElementById('dlgTitle').textContent=ti==null?'ເພີ່ມງານໃໝ່ — '+companies[ci].name:'ແກ້ໄຂງານ — '+companies[ci].name;
@@ -195,15 +219,7 @@ function delCompany(ci){if(!requireDeletePassword())return;const c=companies[ci]
 function addCompany(){const n=prompt('ຊື່ບໍລິສັດໃໝ່');if(!n||!n.trim())return;companies.push({name:n.trim(),id:newId('c'),tasks:[]});save();render()}
 function setVal(k,f,v){state[k]=state[k]||{};state[k][f]=v;save()}
 function uploadImage(k,input){let file=input.files&&input.files[0];if(!file)return;let reader=new FileReader();reader.onload=()=>{state[k]=state[k]||{};state[k].image=reader.result;save();render()};reader.readAsDataURL(file)}
-function clearImage(k){
- if(!state[k]||!state[k].image)return;
- if(!requireDeletePassword())return;
- if(!confirm('ຕ້ອງການລົບຮູບຕົວຢ່າງນີ້ບໍ?'))return;
- delete state[k].image;
- save();
- render();
- toast('ລົບຮູບຕົວຢ່າງແລ້ວ');
-}
+function clearImage(k){if(!state[k]||!state[k].image)return;if(!requireDeletePassword())return;if(!confirm('ຕ້ອງການລົບພາບຕົວຢ່າງນີ້ບໍ?'))return;delete state[k].image;save();render();toast('ລົບຮູບສຳເລັດແລ້ວ')}
 function clearAll(){if(!requireDeletePassword())return;if(confirm('ຕ້ອງການລ້າງສະຖານະ, ໝາຍເຫດ ແລະຮູບທັງໝົດບໍ? (ຕ້ອງກົດ ບັນທຶກ ອີກຄັ້ງ)')){state={};save();render()}}
 function exportData(){let blob=new Blob([JSON.stringify({month:activeMonth,companies,state},null,2)],{type:'application/json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='work-tracker-'+activeMonth+'.json';a.click();URL.revokeObjectURL(a.href)}
 function switchMonth(month){if(!month)return;if(dirty&&!confirm('ເດືອນນີ້ມີຂໍ້ມູນຍັງບໍ່ທັນບັນທຶກ. ປ່ຽນເດືອນໂດຍບໍ່ບັນທຶກບໍ?')){document.getElementById('monthPicker').value=activeMonth;return}if(dirty)saveNow();loadMonth(month);dirty=false;lastSaved=null;render();setStatus();toast('ເປີດຂໍ້ມູນເດືອນ '+month+' ແລ້ວ')}
