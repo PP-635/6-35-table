@@ -125,8 +125,8 @@ const fbDb = firebase.firestore();
 // Cloudinary image hosting (unsigned upload; never put an API secret in this file).
 const CLOUDINARY_CLOUD_NAME = "ptpnft2d";
 const CLOUDINARY_UPLOAD_PRESET = "parrot_tracker";
-// Compress raster photos in the browser before upload. Target: <= 100 KB per image.
-const IMAGE_TARGET_BYTES = 100 * 1024;
+// Compress raster photos in the browser before upload. Target: <= 50 KB per image.
+const IMAGE_TARGET_BYTES = 50 * 1024;
 const IMAGE_MAX_EDGE = 1800;
 function loadImageForCompression(file) {
   return new Promise((resolve, reject) => {
@@ -140,7 +140,7 @@ function loadImageForCompression(file) {
 function canvasBlob(canvas, type, quality) {
   return new Promise((resolve, reject) => canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Image compression failed')), type, quality));
 }
-async function compressImageTo100KB(file) {
+async function compressImageTo50KB(file) {
   // Keep animated GIFs and SVG artwork unchanged; canvas conversion would alter them.
   if (!/^image\/(jpeg|jpg|png|webp)$/i.test(file.type)) return file;
   if (file.size <= IMAGE_TARGET_BYTES) return file;
@@ -165,10 +165,10 @@ async function compressImageTo100KB(file) {
     scale *= 0.82;
   }
   if (bestBlob && bestBlob.size <= IMAGE_TARGET_BYTES) return new File([bestBlob], (file.name.replace(/\.[^.]+$/, '') || 'image') + '.webp', {type:'image/webp', lastModified:Date.now()});
-  throw new Error('ບໍ່ສາມາດຫຼຸດຮູບໃຫ້ຕ່ຳກວ່າ 100 KB ໄດ້ ກະລຸນາເລືອກຮູບອື່ນ');
+  throw new Error('ບໍ່ສາມາດຫຼຸດຮູບໃຫ້ຕ່ຳກວ່າ 50 KB ໄດ້ ກະລຸນາເລືອກຮູບອື່ນ');
 }
 async function uploadToCloudinary(file) {
-  const compressedFile = await compressImageTo100KB(file);
+  const compressedFile = await compressImageTo50KB(file);
   const form = new FormData();
   form.append('file', compressedFile);
   form.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
