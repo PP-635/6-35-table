@@ -35,9 +35,13 @@ input[type=text],input[type=date],textarea{width:100%;border:1px solid #d8e4dc;b
 textarea{min-height:42px;resize:vertical}input[type=checkbox]{width:19px;height:19px;accent-color:var(--green);cursor:pointer}
 .check{text-align:center;width:100px}.preview{width:150px;min-width:150px}.preview-box{width:126px;height:92px;border:1px dashed #b8c9be;border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#f7faf8;color:#83948a;font-size:11px;cursor:pointer}
 .preview-box img{width:100%;height:100%;object-fit:cover;transition:transform .18s ease,box-shadow .18s ease}
-/* Hover zoom: enlarge preview to 500% (5x) while keeping the entire image visible. */
-.preview-box:hover img{position:fixed;left:50%;top:50%;width:630px;height:460px;max-width:92vw;max-height:90vh;object-fit:contain;transform:translate(-50%,-50%);z-index:99999;background:#fff;border:5px solid #fff;border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.42);pointer-events:none}
+/* Click-to-open image viewer: always above sticky toolbars and all page stacking contexts. */
 .preview-box:has(img){cursor:zoom-in}
+.image-lightbox{display:none;position:fixed;inset:0;width:100vw;height:100vh;z-index:2147483647;background:rgba(0,0,0,.82);align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+.image-lightbox.is-open{display:flex}
+.image-lightbox img{display:block;max-width:96vw;max-height:94vh;width:auto;height:auto;object-fit:contain;background:#fff;border:5px solid #fff;border-radius:12px;box-shadow:0 12px 48px rgba(0,0,0,.55)}
+.image-lightbox-close{position:fixed;top:16px;right:20px;width:44px;height:44px;border:0;border-radius:50%;background:#fff;color:#172b24;font-size:28px;line-height:1;cursor:pointer;z-index:2147483647}
+body.lightbox-open{overflow:hidden}
 .upload{font-size:11px;color:var(--blue);display:block;margin-top:4px;cursor:pointer}.upload input{display:none}
 .empty{color:#87958e;font-weight:400;font-size:12px}
 footer{color:#718078;text-align:center;font-size:12px;margin-top:28px}
@@ -294,7 +298,7 @@ function render(){
  <td style="min-width:165px"><input aria-label="ວັນທີສົ່ງງານກຣາຟິກ" type="date" value="${esc(s.graphicDueDate||'')}" onchange="setVal('${k}','graphicDueDate',this.value)"></td>
  <td class="check"><input aria-label="ງານສຳເລັດ" type="checkbox" ${s.done?'checked':''} onchange="setVal('${k}','done',this.checked)"></td>
  <td class="check"><input aria-label="ໂພສແລ້ວ" title="ໝາຍຕິກເມື່ອໂພສແລ້ວ" type="checkbox" ${s.sent?'checked':''} onchange="setVal('${k}','sent',this.checked)"></td>
- <td class="preview"><div class="preview-box" title="ພາບຕົວຢ່າງ">${s.image?`<img src="${s.image}" alt="ພາບຕົວຢ່າງ">`:'+ ຮູບ'}</div><label class="upload">ເລືອກຮູບ<input type="file" accept="image/*" onchange="uploadImage('${k}',this)"></label>${s.image?`<button type="button" class="mini del" style="margin-top:5px" onclick="clearImage('${k}')">🗑 ລົບຮູບ</button>`:''}</td>
+ <td class="preview"><div class="preview-box" title="ຄລິກເພື່ອຂະຫຍາຍຮູບ" onclick="openImagePreview('${k}')">${s.image?`<img src="${s.image}" alt="ພາບຕົວຢ່າງ">`:'+ ຮູບ'}</div><label class="upload">ເລືອກຮູບ<input type="file" accept="image/*" onchange="uploadImage('${k}',this)"></label>${s.image?`<button type="button" class="mini del" style="margin-top:5px" onclick="clearImage('${k}')">🗑 ລົບຮູບ</button>`:''}</td>
  <td class="check"><input aria-label="ບູ້ດໂພສແລ້ວ" type="checkbox" ${s.boost?'checked':''} onchange="setVal('${k}','boost',this.checked)"></td>
  <td><textarea placeholder="ຂຽນໝາຍເຫດ..." oninput="setVal('${k}','note',this.value)">${esc(s.note||'')}</textarea></td>
  <td><button class="calendar-btn" onclick="addToGoogleCalendar(${ci},${i})">📅 เพิ่มปฏิทิน</button></td>
@@ -359,7 +363,24 @@ async function uploadImage(k,input){
   toast(uploaded.withinTarget?`ບີບອັດແລ້ວ ${kb} KB • ອັບໂຫຼດສຳເລັດ`:`ຫຼຸດຂະໜາດແລ້ວ ${kb} KB • ອັບໂຫຼດສຳເລັດ`);
  }catch(e){console.error(e);alert('ອັບໂຫຼດຮູບບໍ່ສຳເລັດ: '+(e.message||e));}finally{input.value='';}
 }
-async function clearImage(k){
+async function openImagePreview(k){
+ const src=state[k]&&state[k].image;
+ if(!src)return;
+ const viewer=document.getElementById('imageLightbox');
+ const image=document.getElementById('imageLightboxImage');
+ image.src=src;
+ viewer.classList.add('is-open');
+ document.body.classList.add('lightbox-open');
+}
+function closeImagePreview(){
+ const viewer=document.getElementById('imageLightbox');
+ if(!viewer)return;
+ viewer.classList.remove('is-open');
+ document.body.classList.remove('lightbox-open');
+ document.getElementById('imageLightboxImage').src='';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeImagePreview()});
+function clearImage(k){
  if(!state[k]||!state[k].image)return;if(!requireDeletePassword())return;
  if(!confirm('ຕ້ອງການລົບພາບຕົວຢ່າງນີ້ບໍ?'))return;
  // Unsigned browser uploads cannot securely delete Cloudinary assets; remove the image from the tracker only.
@@ -406,4 +427,8 @@ function createNextMonth(){
 document.getElementById('search').addEventListener('input',e=>{let q=e.target.value.toLowerCase();document.querySelectorAll('.company').forEach(sec=>{let any=false;sec.querySelectorAll('tbody tr').forEach(tr=>{let show=tr.dataset.row.includes(q);tr.style.display=show?'':'none';if(show)any=true});sec.style.display=(any||sec.dataset.company.includes(q))?'':'none'})});
 loadMonth(activeMonth);render();setStatus();initCloud();
 </script>
+<div id="imageLightbox" class="image-lightbox" role="dialog" aria-modal="true" aria-label="ພາບຂະຫຍາຍ" onclick="if(event.target===this)closeImagePreview()">
+ <button type="button" class="image-lightbox-close" aria-label="Close" onclick="closeImagePreview()">&times;</button>
+ <img id="imageLightboxImage" alt="ພາບຂະຫຍາຍ">
+</div>
 </body></html>
